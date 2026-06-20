@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriAI Ultra — Precision Agriculture</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050e07;
+  --bg2: #081209;
+  --surface: rgba(0,255,120,0.04);
+  --surface2: rgba(0,255,120,0.08);
+  --border: rgba(0,255,120,0.12);
+  --accent: #00ff7a;
+  --accent2: #00c85a;
+  --accent-dim: rgba(0,255,122,0.15);
+  --warn: #ffb347;
+  --danger: #ff4d6d;
+  --info: #38bdf8;
+  --text: #e8f5e9;
+  --text-dim: rgba(232,245,233,0.45);
+  --text-muted: rgba(232,245,233,0.25);
+  --glow: 0 0 30px rgba(0,255,122,0.18);
+  --sidebar-w: 240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { height: 100%; }
+
+body {
+  font-family: 'Manrope', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 60% -10%, rgba(0,180,80,0.09) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 10% 90%, rgba(0,255,120,0.05) 0%, transparent 60%);
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+/* ══════════════════════════════
+   SIDEBAR
+══════════════════════════════ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: #060d07;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 28px 0;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+
+.sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 1px; height: 100%;
+  background: linear-gradient(to bottom, transparent, var(--accent), transparent);
+  opacity: 0.3;
+}
+
+.logo {
+  padding: 0 24px 32px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 16px rgba(0,255,122,0.4);
+}
+
+.logo-text {
+  font-family: 'Syne', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -0.5px;
+}
+
+.logo-sub {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.nav { padding: 20px 0; flex: 1; }
+
+.nav-label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+  padding: 0 24px;
+  margin: 16px 0 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 24px;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: all 0.2s;
+  border-left: 2px solid transparent;
+  position: relative;
+}
+
+.nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+.nav-item:hover { color: var(--text); background: var(--surface); }
+
+.nav-item.active {
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-left-color: var(--accent);
+}
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--accent);
+  color: #000;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 20px;
+  font-family: 'DM Mono', monospace;
+}
+
+.sidebar-bottom {
+  padding: 20px 24px;
+  border-top: 1px solid var(--border);
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ══════════════════════════════
+   MAIN AREA
+══════════════════════════════ */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ── PAGE HEADER ── */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.page-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+.page-sub { font-size: 13px; color: var(--text-dim); margin-top: 4px; }
+
+.header-actions { display: flex; gap: 10px; align-items: center; }
+
+.btn {
+  padding: 9px 18px;
+  border-radius: 9px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #000;
+}
+.btn-primary:hover { background: #00e06a; transform: translateY(-1px); box-shadow: var(--glow); }
+
+.btn-ghost {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+.time-chip {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--text-dim);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+
+/* ── KPI STRIP ── */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+}
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--kpi-color, var(--accent)), transparent);
+  opacity: 0.7;
+}
+
+.kpi:hover { transform: translateY(-3px); border-color: rgba(0,255,122,0.25); box-shadow: var(--glow); }
+
+.kpi-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; font-family: 'DM Mono', monospace; }
+.kpi-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; margin: 6px 0 2px; }
+.kpi-delta { font-size: 11px; color: var(--accent); }
+.kpi-icon { position: absolute; top: 16px; right: 16px; font-size: 22px; opacity: 0.35; }
+
+/* ── SECTION ── */
+.section { display: none; flex-direction: column; gap: 20px; }
+.section.active { display: flex; }
+
+/* ── GRID LAYOUTS ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+.grid-60-40 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+.grid-40-60 { display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px; }
+
+/* ── CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  transition: border-color 0.2s;
+}
+
+.card:hover { border-color: rgba(0,255,122,0.2); }
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.card-tag {
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 3px 9px;
+  border-radius: 20px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* ── FORM INPUTS ── */
+.form-group { margin-bottom: 12px; }
+.form-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-family: 'DM Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  display: block;
+  margin-bottom: 5px;
+}
+
+.form-input, .form-select {
+  width: 100%;
+  padding: 10px 14px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  transition: border-color 0.2s;
+  outline: none;
+}
+
+.form-input:focus, .form-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,255,122,0.08);
+}
+
+.form-select option { background: #0d1f10; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ── PREDICT RESULT ── */
+.result-box {
+  display: none;
+  margin-top: 16px;
+  background: rgba(0,255,122,0.06);
+  border: 1px solid rgba(0,255,122,0.25);
+  border-radius: 12px;
+  padding: 18px;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.result-crop {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.result-conf {
+  font-size: 12px;
+  color: var(--text-dim);
+  font-family: 'DM Mono', monospace;
+}
+
+.confidence-bar {
+  height: 5px;
+  background: var(--border);
+  border-radius: 10px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.confidence-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent2), var(--accent));
+  border-radius: 10px;
+  transition: width 0.8s ease;
+}
+
+/* ── LOADER ── */
+.loader {
+  display: none;
+  text-align: center;
+  padding: 16px;
+  color: var(--text-dim);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+}
+
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── RECOMMENDATION CARDS ── */
+.rec-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  transition: all 0.25s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.rec-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--rc-color, var(--accent));
+  border-radius: 3px 0 0 3px;
+}
+
+.rec-card:hover { transform: translateY(-2px); border-color: rgba(0,255,122,0.22); }
+
+.rec-tag {
+  font-size: 9px;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--rc-color, var(--accent));
+  margin-bottom: 6px;
+}
+
+.rec-title { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+.rec-desc { font-size: 12px; color: var(--text-dim); line-height: 1.6; }
+.rec-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--rc-color, var(--accent));
+  background: rgba(0,255,122,0.08);
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+
+/* ── SOIL HEALTH METER ── */
+.meter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.meter-label { font-size: 12px; color: var(--text-dim); width: 80px; flex-shrink: 0; }
+
+.meter-bar {
+  flex: 1;
+  height: 7px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 10px;
+  transition: width 1s ease;
+}
+
+.meter-val { font-family: 'DM Mono', monospace; font-size: 12px; width: 42px; text-align: right; }
+
+/* ── WEATHER ROW ── */
+.weather-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.weather-tile {
+  flex: 1;
+  min-width: 80px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.weather-tile .wt-icon { font-size: 22px; margin-bottom: 6px; }
+.weather-tile .wt-val { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+.weather-tile .wt-label { font-size: 10px; color: var(--text-dim); margin-top: 2px; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ── ALERT ROW ── */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  border: 1px solid transparent;
+}
+
+.alert-warn { background: rgba(255,179,71,0.07); border-color: rgba(255,179,71,0.2); }
+.alert-ok { background: rgba(0,255,122,0.05); border-color: rgba(0,255,122,0.15); }
+.alert-danger { background: rgba(255,77,109,0.07); border-color: rgba(255,77,109,0.2); }
+
+.alert-icon { font-size: 16px; margin-top: 1px; flex-shrink: 0; }
+.alert-text strong { display: block; font-size: 13px; margin-bottom: 2px; }
+.alert-text span { font-size: 12px; color: var(--text-dim); }
+
+/* ── ACTIVITY FEED ── */
+.feed-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.feed-item:last-child { border-bottom: none; }
+
+.feed-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.feed-time { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-muted); margin-top: 3px; }
+
+/* ── MAP PLACEHOLDER ── */
+.map-area {
+  height: 180px;
+  background: rgba(0,0,0,0.25);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 1px;
+  position: relative;
+  overflow: hidden;
+  border: 1px dashed var(--border);
+}
+
+.map-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.5;
+}
+
+.map-pin {
+  position: absolute;
+  font-size: 24px;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+/* ── CROP TABLE ── */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  text-align: left;
+  padding: 0 12px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.data-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.data-table tr:hover td { background: var(--surface2); }
+
+.pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.pill-green { background: rgba(0,255,122,0.12); color: var(--accent); }
+.pill-warn { background: rgba(255,179,71,0.12); color: var(--warn); }
+.pill-red { background: rgba(255,77,109,0.12); color: var(--danger); }
+.pill-blue { background: rgba(56,189,248,0.12); color: var(--info); }
+
+/* ── RANGE SLIDER ── */
+input[type=range] {
+  width: 100%;
+  height: 4px;
+  -webkit-appearance: none;
+  background: var(--border);
+  border-radius: 10px;
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+/* ── SECTION TRANSITIONS ── */
+.section { animation: fadeIn 0.25s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── CHART CONTAINERS ── */
+.chart-wrap { position: relative; }
+canvas { max-width: 100%; }
+
+/* ══════════════════════════════
+   RESPONSIVE
+══════════════════════════════ */
+@media (max-width: 1100px) {
+  .kpi-strip { grid-template-columns: repeat(3,1fr); }
+  .grid-2, .grid-60-40, .grid-40-60 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════ SIDEBAR ══════════════════════════════ -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <div class="logo-icon">🌾</div>
+      <span class="logo-text">AgriAI Ultra</span>
+    </div>
+    <div class="logo-sub">v3.0 · Precision Agriculture</div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-label">Overview</div>
+    <div class="nav-item active" onclick="show('dashboard',this)">
+      <span class="nav-icon">🏠</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="show('field',this)">
+      <span class="nav-icon">🗺️</span> Field Monitor
+    </div>
+
+    <div class="nav-label">Intelligence</div>
+    <div class="nav-item" onclick="show('prediction',this)">
+      <span class="nav-icon">🌱</span> Crop Prediction
+      <span class="nav-badge">AI</span>
+    </div>
+    <div class="nav-item" onclick="show('recommendations',this)">
+      <span class="nav-icon">💡</span> Recommendations
+      <span class="nav-badge">7</span>
+    </div>
+    <div class="nav-item" onclick="show('analytics',this)">
+      <span class="nav-icon">📊</span> Analytics
+    </div>
+
+    <div class="nav-label">Management</div>
+    <div class="nav-item" onclick="show('crops',this)">
+      <span class="nav-icon">🌿</span> Crop Registry
+    </div>
+    <div class="nav-item" onclick="show('alerts',this)">
+      <span class="nav-icon">🔔</span> Alerts
+      <span class="nav-badge" style="background:#ff4d6d;color:#fff">3</span>
+    </div>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="status-pill">
+      <div class="status-dot"></div>
+      All systems nominal
+    </div>
+  </div>
+</aside>
+
+<!-- ══════════════════════════════ MAIN ══════════════════════════════ -->
+<main class="main">
+
+<!-- ═══════════ DASHBOARD ═══════════ -->
+<div id="dashboard" class="section active">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Farm Overview</div>
+      <div class="page-sub">Real-time monitoring · Updated just now</div>
+    </div>
+    <div class="header-actions">
+      <div class="time-chip" id="liveClock">--:--:--</div>
+      <button class="btn btn-ghost" onclick="refreshDashboard()">↻ Refresh</button>
+      <button class="btn btn-primary">+ New Report</button>
+    </div>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="kpi-strip">
+    <div class="kpi" style="--kpi-color:#00ff7a">
+      <div class="kpi-icon">🌡</div>
+      <div class="kpi-label">Temperature</div>
+      <div class="kpi-value" id="kpi_temp">--°C</div>
+      <div class="kpi-delta" id="kpi_temp_d">↑ 2.1° from yesterday</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#38bdf8">
+      <div class="kpi-icon">💧</div>
+      <div class="kpi-label">Humidity</div>
+      <div class="kpi-value" id="kpi_hum">--%</div>
+      <div class="kpi-delta" id="kpi_hum_d">Optimal range</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#a78bfa">
+      <div class="kpi-icon">🌧</div>
+      <div class="kpi-label">Rainfall (mm)</div>
+      <div class="kpi-value" id="kpi_rain">--</div>
+      <div class="kpi-delta">This week</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#fb923c">
+      <div class="kpi-icon">🧪</div>
+      <div class="kpi-label">Soil pH</div>
+      <div class="kpi-value" id="kpi_ph">--</div>
+      <div class="kpi-delta">Slightly acidic</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#00ff7a">
+      <div class="kpi-icon">🌾</div>
+      <div class="kpi-label">Active Crop</div>
+      <div class="kpi-value" id="kpi_crop" style="font-size:18px;margin-top:10px">Wheat</div>
+      <div class="kpi-delta">Growth stage 3/5</div>
+    </div>
+  </div>
+
+  <div class="grid-60-40">
+    <!-- Trend chart -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📈 7-Day Sensor Trends</span>
+        <span class="card-tag">Live</span>
+      </div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Soil Health -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🧬 Soil Health Index</span>
+        <span class="card-tag">Analyzed</span>
+      </div>
+      <div id="soilMeters"></div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <!-- Weather -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🌤 Weather Conditions</span>
+      </div>
+      <div class="weather-row" id="weatherTiles"></div>
+    </div>
+
+    <!-- Activity Feed -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 Activity Feed</span>
+      </div>
+      <div id="activityFeed"></div>
+    </div>
+
+    <!-- Quick Rec -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">💡 Top Recommendation</span>
+        <span class="card-tag" style="color:var(--accent);border-color:var(--accent)">AI</span>
+      </div>
+      <div id="topRec"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ FIELD MONITOR ═══════════ -->
+<div id="field" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Field Monitor</div>
+      <div class="page-sub">Zone-level sensor readings</div>
+    </div>
+    <button class="btn btn-primary">Export Data</button>
+  </div>
+
+  <div class="grid-4">
+    <div class="kpi" style="--kpi-color:#00ff7a">
+      <div class="kpi-label">Zone A</div>
+      <div class="kpi-value" style="font-size:20px">Healthy</div>
+      <div class="kpi-delta">Moisture 68%</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#ffb347">
+      <div class="kpi-label">Zone B</div>
+      <div class="kpi-value" style="font-size:20px">Monitor</div>
+      <div class="kpi-delta">Moisture 42%</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#ff4d6d">
+      <div class="kpi-label">Zone C</div>
+      <div class="kpi-value" style="font-size:20px">Critical</div>
+      <div class="kpi-delta">Moisture 21%</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#38bdf8">
+      <div class="kpi-label">Zone D</div>
+      <div class="kpi-value" style="font-size:20px">Optimal</div>
+      <div class="kpi-delta">Moisture 75%</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><span class="card-title">🗺️ Field Map</span></div>
+      <div class="map-area">
+        <div class="map-grid"></div>
+        <div class="map-pin" style="top:30%;left:25%">📍</div>
+        <div class="map-pin" style="top:55%;left:60%;animation-delay:1s">📍</div>
+        <div class="map-pin" style="top:70%;left:35%;animation-delay:0.5s">🚨</div>
+        <span style="position:relative;z-index:1;color:var(--text-dim);font-family:'DM Mono',monospace;font-size:11px">FARM BOUNDARY · 4.2 HECTARES</span>
+      </div>
+      <div style="margin-top:14px">
+        <div class="meter-row">
+          <span class="meter-label">Zone A</span>
+          <div class="meter-bar"><div class="meter-fill" style="width:68%;background:var(--accent)"></div></div>
+          <span class="meter-val" style="color:var(--accent)">68%</span>
+        </div>
+        <div class="meter-row">
+          <span class="meter-label">Zone B</span>
+          <div class="meter-bar"><div class="meter-fill" style="width:42%;background:var(--warn)"></div></div>
+          <span class="meter-val" style="color:var(--warn)">42%</span>
+        </div>
+        <div class="meter-row">
+          <span class="meter-label">Zone C</span>
+          <div class="meter-bar"><div class="meter-fill" style="width:21%;background:var(--danger)"></div></div>
+          <span class="meter-val" style="color:var(--danger)">21%</span>
+        </div>
+        <div class="meter-row">
+          <span class="meter-label">Zone D</span>
+          <div class="meter-bar"><div class="meter-fill" style="width:75%;background:var(--info)"></div></div>
+          <span class="meter-val" style="color:var(--info)">75%</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">📊 Zone Comparison</span></div>
+      <canvas id="zoneChart" height="260"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CROP PREDICTION ═══════════ -->
+<div id="prediction" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-title">AI Crop Prediction</div>
+      <div class="page-sub">Enter field parameters to get intelligent crop recommendations</div>
+    </div>
+  </div>
+
+  <div class="grid-60-40">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📥 Field Parameters</span>
+        <button class="btn btn-ghost" onclick="autoFill()" style="width:auto;padding:6px 14px;font-size:12px">🌦 Auto-Fill Climate</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Temperature (°C)</label>
+          <input class="form-input" id="temp" placeholder="e.g. 28.5" type="number">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Humidity (%)</label>
+          <input class="form-input" id="humidity" placeholder="e.g. 72" type="number">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Rainfall (mm)</label>
+          <input class="form-input" id="rainfall" placeholder="e.g. 180" type="number">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Soil pH</label>
+          <input class="form-input" id="ph" placeholder="e.g. 6.5" type="number" step="0.1">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nitrogen (N)</label>
+          <input class="form-input" id="n" placeholder="kg/ha" type="number">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phosphorus (P)</label>
+          <input class="form-input" id="p" placeholder="kg/ha" type="number">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Potassium (K)</label>
+          <input class="form-input" id="k" placeholder="kg/ha" type="number">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Soil Type</label>
+          <select class="form-select" id="soil">
+            <option value="Clay">Clay</option>
+            <option value="Sandy">Sandy</option>
+            <option value="Loamy" selected>Loamy</option>
+            <option value="Silty">Silty</option>
+            <option value="Peaty">Peaty</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Season</label>
+          <select class="form-select" id="season">
+            <option>Kharif</option>
+            <option>Rabi</option>
+            <option>Zaid</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Field Area (ha)</label>
+          <input class="form-input" id="area" placeholder="e.g. 4.2" type="number">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="predict()" style="width:100%;margin-top:8px;padding:13px">🚀 Run AI Prediction</button>
+
+      <div class="loader" id="loader"><span class="spinner"></span> Analyzing parameters...</div>
+
+      <div class="result-box" id="resultBox">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="font-size:11px;color:var(--text-dim);font-family:'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Recommended Crop</div>
+            <div class="result-crop" id="resultCrop">--</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:11px;color:var(--text-dim);font-family:'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Confidence</div>
+            <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent)" id="resultConf">--%</div>
+          </div>
+        </div>
+        <div class="confidence-bar"><div class="confidence-fill" id="confFill" style="width:0%"></div></div>
+        <div style="margin-top:14px;font-size:12px;color:var(--text-dim);line-height:1.7" id="resultNote"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="card">
+        <div class="card-header"><span class="card-title">📊 Input Visualization</span></div>
+        <canvas id="inputChart" height="180"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">🌡 Suitability Radar</span></div>
+        <canvas id="radarChart" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ RECOMMENDATIONS ═══════════ -->
+<div id="recommendations" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-title">AI Recommendations</div>
+      <div class="page-sub">Personalized insights for your field conditions</div>
+    </div>
+    <button class="btn btn-primary" onclick="refreshRecs()">↻ Refresh AI Analysis</button>
+  </div>
+
+  <!-- Priority Alerts -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">🚨 Priority Actions</span><span class="card-tag" style="color:var(--danger);border-color:var(--danger)">3 Urgent</span></div>
+    <div id="priorityAlerts"></div>
+  </div>
+
+  <!-- Recommendation Grid -->
+  <div class="grid-3" id="recGrid"></div>
+
+  <!-- Crop Rotation Plan -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">🔄 Suggested Crop Rotation Plan</span><span class="card-tag">Next 12 months</span></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:4px" id="rotationPlan"></div>
+  </div>
+</div>
+
+<!-- ═══════════ ANALYTICS ═══════════ -->
+<div id="analytics" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Analytics</div>
+      <div class="page-sub">Historical trends & nutrient analysis</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><span class="card-title">📈 Monthly Yield Trend</span></div>
+      <canvas id="yieldChart" height="200"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">🧪 Nutrient Distribution</span></div>
+      <canvas id="nutrientPie" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><span class="card-title">💧 Irrigation Efficiency</span></div>
+      <canvas id="irrigChart" height="180"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">🌡 Temperature vs Humidity Correlation</span></div>
+      <canvas id="scatterChart" height="180"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CROP REGISTRY ═══════════ -->
+<div id="crops" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Crop Registry</div>
+      <div class="page-sub">All tracked crops and their current status</div>
+    </div>
+    <button class="btn btn-primary">+ Add Crop</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">🌿 Crop Inventory</span></div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Crop</th><th>Zone</th><th>Stage</th><th>Sown Date</th><th>Harvest ETA</th><th>Health</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="cropTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════ ALERTS ═══════════ -->
+<div id="alerts" class="section">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Alerts & Notifications</div>
+      <div class="page-sub">Critical field events that need attention</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">🔔 All Alerts</span></div>
+    <div id="allAlerts"></div>
+  </div>
+</div>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════ */
+function show(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(el) el.classList.add('active');
+  // Init charts when needed
+  if(id === 'analytics') initAnalytics();
+  if(id === 'field') initZoneChart();
+  if(id === 'recommendations') renderRecs();
+  if(id === 'crops') renderCrops();
+  if(id === 'alerts') renderAlerts();
+}
+
+/* ═══════════════════════════════════════════════
+   CLOCK
+═══════════════════════════════════════════════ */
+function updateClock() {
+  const el = document.getElementById('liveClock');
+  if(el) el.textContent = new Date().toLocaleTimeString();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ═══════════════════════════════════════════════
+   DASHBOARD INIT
+═══════════════════════════════════════════════ */
+function refreshDashboard() {
+  const temp = (24 + Math.random()*12).toFixed(1);
+  const hum = (55 + Math.random()*25).toFixed(1);
+  const rain = (80 + Math.random()*220).toFixed(0);
+  const ph = (5.8 + Math.random()*1.8).toFixed(1);
+
+  document.getElementById('kpi_temp').textContent = temp + '°C';
+  document.getElementById('kpi_hum').textContent = hum + '%';
+  document.getElementById('kpi_rain').textContent = rain;
+  document.getElementById('kpi_ph').textContent = ph;
+
+  renderSoilMeters();
+  renderWeather(temp, hum, rain);
+  renderFeed();
+  renderTopRec();
+  initTrendChart();
+}
+
+function renderSoilMeters() {
+  const metrics = [
+    { label:'Nitrogen', val: Math.floor(40+Math.random()*50), color:'#00ff7a' },
+    { label:'Phosphorus', val: Math.floor(30+Math.random()*40), color:'#38bdf8' },
+    { label:'Potassium', val: Math.floor(35+Math.random()*45), color:'#a78bfa' },
+    { label:'Organic C.', val: Math.floor(20+Math.random()*60), color:'#fb923c' },
+    { label:'Moisture', val: Math.floor(40+Math.random()*50), color:'#00c8f0' },
+  ];
+  document.getElementById('soilMeters').innerHTML = metrics.map(m => `
+    <div class="meter-row">
+      <span class="meter-label">${m.label}</span>
+      <div class="meter-bar"><div class="meter-fill" style="width:${m.val}%;background:${m.color}"></div></div>
+      <span class="meter-val" style="color:${m.color}">${m.val}%</span>
+    </div>
+  `).join('');
+}
+
+function renderWeather(temp, hum, rain) {
+  const tiles = [
+    { icon:'🌡', val: temp+'°', label:'Temp' },
+    { icon:'💧', val: hum+'%', label:'Humidity' },
+    { icon:'🌧', val: rain+'mm', label:'Rain' },
+    { icon:'💨', val: (8+Math.random()*12).toFixed(0)+'km/h', label:'Wind' },
+    { icon:'☀️', val: (4+Math.random()*6).toFixed(1)+'h', label:'Sunlight' },
+  ];
+  document.getElementById('weatherTiles').innerHTML = tiles.map(t => `
+    <div class="weather-tile">
+      <div class="wt-icon">${t.icon}</div>
+      <div class="wt-val">${t.val}</div>
+      <div class="wt-label">${t.label}</div>
+    </div>
+  `).join('');
+}
+
+function renderFeed() {
+  const events = [
+    { color:'#00ff7a', text:'Soil moisture sensor updated — Zone A', time:'2 min ago' },
+    { color:'#38bdf8', text:'Irrigation cycle completed — Zone D', time:'18 min ago' },
+    { color:'#ffb347', text:'Low moisture warning — Zone C', time:'1 hr ago' },
+    { color:'#ff4d6d', text:'pH imbalance detected — Zone B', time:'3 hr ago' },
+    { color:'#a78bfa', text:'AI model retrained with new crop data', time:'5 hr ago' },
+  ];
+  document.getElementById('activityFeed').innerHTML = events.map(e => `
+    <div class="feed-item">
+      <div class="feed-dot" style="background:${e.color}"></div>
+      <div>
+        <div style="font-size:12px">${e.text}</div>
+        <div class="feed-time">${e.time}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderTopRec() {
+  document.getElementById('topRec').innerHTML = `
+    <div style="--rc-color:#00ff7a" class="rec-card">
+      <div class="rec-tag">🌿 High Priority</div>
+      <div class="rec-title">Apply Nitrogen Fertilizer — Zone C</div>
+      <div class="rec-desc">Soil analysis shows nitrogen deficiency. Recommended application: 45 kg/ha urea within the next 3 days for optimal crop uptake.</div>
+      <div class="rec-score">↑ 18% yield improvement expected</div>
+    </div>
+  `;
+}
+
+/* ═══════════════════════════════════════════════
+   TREND CHART
+═══════════════════════════════════════════════ */
+let trendChartObj;
+function initTrendChart() {
+  const ctx = document.getElementById('trendChart');
+  if(!ctx) return;
+  if(trendChartObj) trendChartObj.destroy();
+  const labels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  trendChartObj = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'Temperature', data: labels.map(()=>(24+Math.random()*10).toFixed(1)), borderColor:'#00ff7a', backgroundColor:'rgba(0,255,122,0.06)', tension:0.4, pointRadius:3 },
+        { label:'Humidity', data: labels.map(()=>(55+Math.random()*25).toFixed(1)), borderColor:'#38bdf8', backgroundColor:'rgba(56,189,248,0.06)', tension:0.4, pointRadius:3 },
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color:'#aaa', font:{size:11} } } },
+      scales: {
+        x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#777',font:{size:10}} },
+        y: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#777',font:{size:10}} }
+      }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   ZONE CHART
+═══════════════════════════════════════════════ */
+let zoneChartObj;
+function initZoneChart() {
+  const ctx = document.getElementById('zoneChart');
+  if(!ctx || zoneChartObj) return;
+  zoneChartObj = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Zone A','Zone B','Zone C','Zone D'],
+      datasets: [
+        { label:'Moisture %', data:[68,42,21,75], backgroundColor:['rgba(0,255,122,0.6)','rgba(255,179,71,0.6)','rgba(255,77,109,0.6)','rgba(56,189,248,0.6)'] },
+        { label:'Soil pH', data:[6.8,7.1,5.9,6.5], backgroundColor:['rgba(0,255,122,0.25)','rgba(255,179,71,0.25)','rgba(255,77,109,0.25)','rgba(56,189,248,0.25)'] },
+      ]
+    },
+    options: {
+      responsive:true,
+      plugins:{ legend:{ labels:{color:'#aaa',font:{size:11}} } },
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#777'}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#777'}}
+      }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   PREDICTION
+═══════════════════════════════════════════════ */
+function autoFill() {
+  document.getElementById('temp').value = (25 + Math.random()*10).toFixed(1);
+  document.getElementById('humidity').value = (60 + Math.random()*20).toFixed(1);
+  document.getElementById('rainfall').value = (100 + Math.random()*200).toFixed(0);
+  document.getElementById('ph').value = (5.5 + Math.random()*2).toFixed(1);
+  document.getElementById('n').value = Math.floor(30 + Math.random()*60);
+  document.getElementById('p').value = Math.floor(20 + Math.random()*40);
+  document.getElementById('k').value = Math.floor(20 + Math.random()*50);
+  updateInputChart();
+}
+
+const CROPS = [
+  { crop:'Wheat', note:'Ideal for current temperature and rainfall patterns. Ensure adequate phosphorus before sowing.' },
+  { crop:'Rice', note:'High humidity suits rice cultivation. Monitor waterlogging in lower zones.' },
+  { crop:'Maize', note:'Good nitrogen levels detected. Maize can deliver excellent yield this season.' },
+  { crop:'Cotton', note:'Sandy loam preferred. Ensure irrigation schedules are optimized for cotton growth.' },
+  { crop:'Soybean', note:'Soil pH and nitrogen fixation conditions are favorable for soybean this season.' },
+  { crop:'Tomato', note:'High potassium levels support tomato fruit development. Watch for fungal risk with high humidity.' },
+];
+
+function predict() {
+  const t=document.getElementById('temp').value;
+  const h=document.getElementById('humidity').value;
+  const r=document.getElementById('rainfall').value;
+  const ph=document.getElementById('ph').value;
+  const n=document.getElementById('n').value;
+  const p=document.getElementById('p').value;
+  const k=document.getElementById('k').value;
+
+  if(!t||!h||!r||!ph||!n||!p||!k) { alert('Please fill all fields first.'); return; }
+
+  document.getElementById('loader').style.display = 'block';
+  document.getElementById('resultBox').style.display = 'none';
+
+  // Simulate API
+  setTimeout(() => {
+    const pick = CROPS[Math.floor(Math.random()*CROPS.length)];
+    const conf = Math.floor(82 + Math.random()*16);
+
+    document.getElementById('loader').style.display = 'none';
+    document.getElementById('resultBox').style.display = 'block';
+    document.getElementById('resultCrop').textContent = '🌾 ' + pick.crop;
+    document.getElementById('resultConf').textContent = conf + '%';
+    document.getElementById('confFill').style.width = conf + '%';
+    document.getElementById('resultNote').textContent = pick.note;
+
+    document.getElementById('kpi_crop').textContent = pick.crop;
+
+    updateInputChart();
+    updateRadar(t, h, r, n, p, k);
+  }, 1600);
+}
+
+let inputChartObj, radarChartObj;
+function updateInputChart() {
+  const ctx = document.getElementById('inputChart');
+  if(!ctx) return;
+  if(inputChartObj) inputChartObj.destroy();
+  const vals = [
+    parseFloat(document.getElementById('temp').value)||0,
+    parseFloat(document.getElementById('humidity').value)||0,
+    parseFloat(document.getElementById('rainfall').value)||0,
+    parseFloat(document.getElementById('n').value)||0,
+    parseFloat(document.getElementById('p').value)||0,
+    parseFloat(document.getElementById('k').value)||0,
+  ];
+  inputChartObj = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels:['Temp','Humidity','Rainfall','N','P','K'],
+      datasets:[{ data:vals, backgroundColor:['#00ff7a','#38bdf8','#a78bfa','#fb923c','#f43f5e','#eab308'], borderRadius:6 }]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#888',font:{size:10}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#888',font:{size:10}}}
+      }
+    }
+  });
+}
+
+function updateRadar(t,h,r,n,p,k) {
+  const ctx = document.getElementById('radarChart');
+  if(!ctx) return;
+  if(radarChartObj) radarChartObj.destroy();
+  const norm = v => Math.min(100, Math.max(0, (v/200)*100));
+  radarChartObj = new Chart(ctx, {
+    type:'radar',
+    data:{
+      labels:['Temp','Humidity','Rainfall','Nitrogen','Phosphorus','Potassium'],
+      datasets:[{
+        label:'Your Field',
+        data:[norm(t),norm(h),norm(r/3),norm(n),norm(p),norm(k)],
+        backgroundColor:'rgba(0,255,122,0.12)',
+        borderColor:'#00ff7a',
+        pointBackgroundColor:'#00ff7a',
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:'#aaa',font:{size:11}}}},
+      scales:{r:{grid:{color:'rgba(255,255,255,0.06)'},angleLines:{color:'rgba(255,255,255,0.06)'},ticks:{display:false},pointLabels:{color:'#888',font:{size:10}}}}
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   RECOMMENDATIONS
+═══════════════════════════════════════════════ */
+const RECS = [
+  { color:'#ff4d6d', tag:'🚨 Critical', title:'Irrigate Zone C Immediately', desc:'Soil moisture has dropped to 21%, which is below the stress threshold. Immediate drip irrigation recommended to prevent crop loss.', score:'⚠️ Risk: High' },
+  { color:'#ffb347', tag:'⚠️ Warning', title:'Reduce pH in Zone B', desc:'Soil pH reading of 7.4 is slightly alkaline. Apply 20 kg/ha sulfur amendment to bring pH to optimal range (6.0–7.0) for wheat.', score:'📉 Yield impact: -12%' },
+  { color:'#00ff7a', tag:'🌿 Nutrition', title:'Apply NPK Fertilizer — Zone A', desc:'Nitrogen, Phosphorus, and Potassium levels are below optimal. Apply balanced 10-26-26 fertilizer at 50 kg/ha.', score:'↑ Yield boost: +18%' },
+  { color:'#38bdf8', tag:'💧 Irrigation', title:'Switch to Drip in Zone D', desc:'Surface irrigation is causing nutrient runoff. Transitioning to drip irrigation can reduce water use by 35% while improving yield.', score:'💧 Water save: 35%' },
+  { color:'#a78bfa', tag:'🧬 Soil Health', title:'Add Organic Compost', desc:'Organic carbon content is low across all zones. Applying 2 tonnes/ha of vermicompost will improve soil structure and microbial activity.', score:'🌱 Soil score: +22%' },
+  { color:'#fb923c', tag:'🐛 Pest Risk', title:'Scout for Aphids — Zone A', desc:'Temperature and humidity levels are favorable for aphid outbreaks. Inspect weekly and apply neem oil at first sign of infestation.', score:'🛡 Prevention priority' },
+  { color:'#34d399', tag:'🌾 Rotation', title:'Plan Legume Rotation After Wheat', desc:'Post-wheat legume rotation (chickpea or lentil) will fix nitrogen naturally and break pest cycles. Plant in next Rabi season.', score:'🔄 Long-term ROI' },
+];
+
+const ALERTS_DATA = [
+  { type:'danger', icon:'🚨', title:'Critical: Zone C Moisture at 21%', desc:'Immediate irrigation required. Crop stress imminent within 24 hours without intervention.' },
+  { type:'warn', icon:'⚠️', title:'pH Alert: Zone B reading 7.4', desc:'Alkaline soil detected. Nutrient absorption for wheat may be impaired.' },
+  { type:'warn', icon:'⚠️', title:'Fertilizer schedule overdue — Zone A', desc:'NPK application was due 3 days ago. Delay may reduce yield by up to 12%.' },
+  { type:'ok', icon:'✅', title:'Irrigation completed — Zone D', desc:'Scheduled irrigation cycle finished successfully. Next cycle in 48 hours.' },
+  { type:'ok', icon:'✅', title:'AI model updated with new crop data', desc:'Crop prediction model retrained. Accuracy improved to 94.3%.' },
+];
+
+function renderRecs() {
+  document.getElementById('priorityAlerts').innerHTML = ALERTS_DATA.filter(a=>a.type!='ok').map(a => `
+    <div class="alert alert-${a.type}">
+      <div class="alert-icon">${a.icon}</div>
+      <div class="alert-text"><strong>${a.title}</strong><span>${a.desc}</span></div>
+    </div>
+  `).join('');
+
+  document.getElementById('recGrid').innerHTML = RECS.map(r => `
+    <div class="rec-card" style="--rc-color:${r.color}">
+      <div class="rec-tag">${r.tag}</div>
+      <div class="rec-title">${r.title}</div>
+      <div class="rec-desc">${r.desc}</div>
+      <div class="rec-score">${r.score}</div>
+    </div>
+  `).join('');
+
+  const seasons = [
+    { season:'Kharif', crop:'Rice / Maize', icon:'🌾', color:'#00ff7a' },
+    { season:'Rabi', crop:'Wheat / Mustard', icon:'🌿', color:'#38bdf8' },
+    { season:'Zaid', crop:'Chickpea / Lentil', icon:'🫘', color:'#fb923c' },
+    { season:'Next Kharif', crop:'Soybean', icon:'🌱', color:'#a78bfa' },
+  ];
+  document.getElementById('rotationPlan').innerHTML = seasons.map(s => `
+    <div class="kpi" style="--kpi-color:${s.color}">
+      <div class="kpi-icon">${s.icon}</div>
+      <div class="kpi-label">${s.season}</div>
+      <div class="kpi-value" style="font-size:16px;margin-top:8px">${s.crop}</div>
+    </div>
+  `).join('');
+}
+
+function refreshRecs() {
+  document.getElementById('recGrid').innerHTML = '<div style="color:var(--text-dim);padding:20px;font-size:13px">↻ Refreshing AI analysis...</div>';
+  setTimeout(renderRecs, 1200);
+}
+
+/* ═══════════════════════════════════════════════
+   ANALYTICS
+═══════════════════════════════════════════════ */
+let analyticsInited = false;
+function initAnalytics() {
+  if(analyticsInited) return;
+  analyticsInited = true;
+
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  new Chart(document.getElementById('yieldChart'), {
+    type:'line',
+    data:{
+      labels:months,
+      datasets:[
+        { label:'Wheat (t/ha)', data:months.map(()=>(2+Math.random()*2).toFixed(2)), borderColor:'#00ff7a', backgroundColor:'rgba(0,255,122,0.08)', tension:0.4, fill:true },
+        { label:'Rice (t/ha)', data:months.map(()=>(1.5+Math.random()*2.5).toFixed(2)), borderColor:'#38bdf8', backgroundColor:'rgba(56,189,248,0.06)', tension:0.4, fill:true },
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:'#aaa',font:{size:11}}}},
+      scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#777',font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#777',font:{size:10}}}}
+    }
+  });
+
+  new Chart(document.getElementById('nutrientPie'), {
+    type:'doughnut',
+    data:{
+      labels:['Nitrogen (N)','Phosphorus (P)','Potassium (K)','Organic C.','Other'],
+      datasets:[{ data:[35,22,28,10,5], backgroundColor:['#00ff7a','#38bdf8','#a78bfa','#fb923c','#555'] }]
+    },
+    options:{responsive:true,plugins:{legend:{labels:{color:'#aaa',font:{size:11}}}}}
+  });
+
+  new Chart(document.getElementById('irrigChart'), {
+    type:'bar',
+    data:{
+      labels:['Zone A','Zone B','Zone C','Zone D'],
+      datasets:[
+        { label:'Used (L)', data:[1200,980,650,1500], backgroundColor:'rgba(56,189,248,0.6)', borderRadius:6 },
+        { label:'Optimal (L)', data:[1100,900,1000,1400], backgroundColor:'rgba(0,255,122,0.35)', borderRadius:6 },
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:'#aaa',font:{size:11}}}},
+      scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#777'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#777'}}}
+    }
+  });
+
+  const pts = Array.from({length:20},()=>({x:(18+Math.random()*18).toFixed(1),y:(50+Math.random()*35).toFixed(1)}));
+  new Chart(document.getElementById('scatterChart'), {
+    type:'scatter',
+    data:{
+      datasets:[{ label:'Temp vs Humidity', data:pts, backgroundColor:'rgba(0,255,122,0.5)', pointRadius:5 }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:'#aaa',font:{size:11}}}},
+      scales:{
+        x:{title:{display:true,text:'Temperature (°C)',color:'#777',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#777'}},
+        y:{title:{display:true,text:'Humidity (%)',color:'#777',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#777'}}
+      }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   CROP TABLE
+═══════════════════════════════════════════════ */
+function renderCrops() {
+  const crops = [
+    ['🌾 Wheat','Zone A','Tillering','15 Nov 2024','15 Mar 2025',92,'pill-green','Active'],
+    ['🌾 Rice','Zone D','Vegetative','10 Jun 2024','20 Oct 2024',78,'pill-warn','Harvest Soon'],
+    ['🌿 Maize','Zone B','Germination','02 Jan 2025','15 Apr 2025',55,'pill-warn','Monitoring'],
+    ['🌱 Cotton','Zone C','Seedling','20 Dec 2024','30 May 2025',35,'pill-red','Critical'],
+    ['🫘 Soybean','Zone A','Planned','—','Jun 2025',100,'pill-blue','Planned'],
+  ];
+  document.getElementById('cropTable').innerHTML = crops.map(c => `
+    <tr>
+      <td><b>${c[0]}</b></td>
+      <td>${c[1]}</td>
+      <td><span class="pill pill-blue">${c[2]}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dim)">${c[3]}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-dim)">${c[4]}</td>
+      <td>
+        <div class="meter-bar" style="width:80px"><div class="meter-fill" style="width:${c[5]}%;background:${c[5]>70?'#00ff7a':c[5]>40?'#ffb347':'#ff4d6d'}"></div></div>
+      </td>
+      <td><span class="pill ${c[6]}">${c[7]}</span></td>
+    </tr>
+  `).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   ALERTS PAGE
+═══════════════════════════════════════════════ */
+function renderAlerts() {
+  document.getElementById('allAlerts').innerHTML = ALERTS_DATA.map(a => `
+    <div class="alert alert-${a.type}" style="margin-bottom:10px">
+      <div class="alert-icon">${a.icon}</div>
+      <div class="alert-text"><strong>${a.title}</strong><span>${a.desc}</span></div>
+    </div>
+  `).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════ */
+refreshDashboard();
+</script>
+
+</body>
+</html>
